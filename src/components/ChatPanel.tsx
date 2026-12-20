@@ -3,6 +3,7 @@ import type { ChatMessage } from '../types'
 interface ChatPanelProps {
   messages: ChatMessage[]
   input: string
+  isAnswering: boolean
   onInputChange: (value: string) => void
   onSubmit: () => void
 }
@@ -12,6 +13,7 @@ export default function ChatPanel({
   input,
   onInputChange,
   onSubmit,
+  isAnswering,
 }: ChatPanelProps) {
   return (
     <section className="flex min-h-[560px] flex-col rounded-2xl border border-zinc-800 bg-zinc-900">
@@ -64,7 +66,7 @@ export default function ChatPanel({
           disabled={!input.trim()}
           className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Enviar
+            {isAnswering ? 'Pensando...' : 'Enviar'}
         </button>
       </form>
     </section>

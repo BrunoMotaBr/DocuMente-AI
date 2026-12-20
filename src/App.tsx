@@ -3,7 +3,7 @@ import ChatPanel from './components/ChatPanel'
 import UploadPanel from './components/UploadPanel'
 import { chunkPages } from './lib/chunk'
 import { extractPdfPages } from './lib/pdf'
-import type { ChatMessage, LoadedDocument. SourceCitation } from './types'
+import type { ChatMessage, LoadedDocument, SourceCitation } from './types'
 import { embedTexts } from './lib/embeddings'
 import { askDocument } from './lib/chat'
 import { findRelevantChunks } from './lib/retrieval'
@@ -25,7 +25,7 @@ export default function App() {
   const [input, setInput] = useState('')
   const [isAnswering, setIsAnswering] = useState(false)
 
-  function addAssistantMessage(content: string) {
+  function addAssistantMessage(content: string, citations?: SourceCitation[]) {
     setMessages((previous) => [
       ...previous,
       { id: crypto.randomUUID(), role: 'assistant', content, citations },
