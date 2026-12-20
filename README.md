@@ -65,7 +65,7 @@ cd documente-ai
 npm install
 ```
 
-Crie um arquivo `.env.local` na raiz (use o `.env.example` como referência):
+Crie um arquivo `.env` na raiz (use o `.env.example` como referência):
 
 ```bash
 GEMINI_API_KEY=sua_chave_aqui
