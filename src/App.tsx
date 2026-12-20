@@ -5,7 +5,7 @@ import { askDocument } from './lib/chat'
 import { chunkPages } from './lib/chunk'
 import { demoDocument } from './lib/demo'
 import { embedTexts } from './lib/embeddings'
-import { extractPdfPages, type ExtractedPage } from './lib/pdf'
+import type { ExtractedPage } from './lib/pdf'
 import { findRelevantChunks } from './lib/retrieval'
 import type { ChatMessage, LoadedDocument, SourceCitation } from './types'
 
@@ -90,6 +90,7 @@ export default function App() {
     }
 
     try {
+      const { extractPdfPages } = await import('./lib/pdf')
       const pages = await extractPdfPages(file)
       await processDocument(file.name, pages)
     } catch (error) {
