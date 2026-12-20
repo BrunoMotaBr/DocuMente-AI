@@ -8,6 +8,8 @@ interface ChatPanelProps {
   isAnswering: boolean
   onInputChange: (value: string) => void
   onSubmit: () => void
+  suggestions: string[]
+  onSuggestionSelect: (suggestion: string) => void
 }
 
 export default function ChatPanel({
@@ -16,6 +18,8 @@ export default function ChatPanel({
   isAnswering,
   onInputChange,
   onSubmit,
+  suggestions,
+  onSuggestionSelect
 }: ChatPanelProps) {
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -67,6 +71,21 @@ export default function ChatPanel({
         ))}
         <div ref={bottomRef} />
       </div>
+      {suggestions.length > 0 && (
+        <div className="flex flex-wrap gap-2 border-t border-zinc-800 px-4 pt-4">
+          {suggestions.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              disabled={isAnswering}
+              onClick={() => onSuggestionSelect(suggestion)}
+              className="rounded-full border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition hover:border-emerald-400 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
 
       <form
         className="flex gap-3 border-t border-zinc-800 p-4"

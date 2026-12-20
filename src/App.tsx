@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import ChatPanel from './components/ChatPanel'
 import UploadPanel from './components/UploadPanel'
-import { chunkPages } from './lib/chunk'
-import { extractPdfPages } from './lib/pdf'
-import type { ChatMessage, LoadedDocument, SourceCitation } from './types'
-import { embedTexts } from './lib/embeddings'
 import { askDocument } from './lib/chat'
+import { chunkPages } from './lib/chunk'
+import { demoDocument } from './lib/demo'
+import { embedTexts } from './lib/embeddings'
+import { extractPdfPages, type ExtractedPage } from './lib/pdf'
 import { findRelevantChunks } from './lib/retrieval'
-
+import type { ChatMessage, LoadedDocument, SourceCitation } from './types'
 
 const initialMessages: ChatMessage[] = [
   {
@@ -16,6 +16,12 @@ const initialMessages: ChatMessage[] = [
     content:
       'Olá! Envie um PDF ao lado e me pergunte qualquer coisa sobre ele. Vou responder usando o conteúdo do documento e mostrar de onde tirei cada informação.',
   },
+]
+
+const suggestedQuestions = [
+  'Resuma o documento em tópicos',
+  'Quais são os pontos principais?',
+  'O que eu deveria saber primeiro?',
 ]
 
 export default function App() {
@@ -32,11 +38,10 @@ export default function App() {
     ])
   }
 
-  async function handleFileSelect(file: File) {
+  async function processDocument(name: string, pages: ExtractedPage[]) {
     setIsProcessing(true)
 
     try {
-      const pages = await extractPdfPages(file)
       const rawChunks = chunkPages(pages)
 
       if (rawChunks.length === 0) {
@@ -44,33 +49,61 @@ export default function App() {
           'Não encontrei texto extraível nesse PDF. Se ele for escaneado como imagem, seria necessário OCR.',
         )
       }
+
       const embeddings = await embedTexts(
         rawChunks.map((chunk) => chunk.text),
         'RETRIEVAL_DOCUMENT',
       )
+
       const chunks = rawChunks.map((chunk, index) => ({
         ...chunk,
         embedding: embeddings[index],
       }))
 
-      setDocument({ name: file.name, pageCount: pages.length, chunks })
-      addAssistantMessage(
-          `Documento "${file.name}" processado e indexado: ${pages.length} página(s) e ${chunks.length} trecho(s) prontos para busca. Já pode perguntar.`,
-      )
+      setDocument({ name, pageCount: pages.length, chunks })
+      setMessages([
+        ...initialMessages,
+        {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          content: `Documento "${name}" processado e indexado: ${pages.length} página(s) e ${chunks.length} trecho(s) prontos para busca. Já pode perguntar.`,
+        },
+      ])
     } catch (error) {
       console.error(error)
       addAssistantMessage(
         error instanceof Error
           ? error.message
-          : 'Não consegui processar esse PDF. Tenta outro arquivo?',
+          : 'Não consegui processar esse documento. Tenta outro arquivo?',
       )
     } finally {
       setIsProcessing(false)
     }
   }
 
-  async function handleSubmit() {
-    const question = input.trim()
+  async function handleFileSelect(file: File) {
+    if (file.size > 10 * 1024 * 1024) {
+      addAssistantMessage(
+        'Esse PDF passa de 10 MB. Para esta demonstração, envia um arquivo menor, por favor.',
+      )
+      return
+    }
+
+    try {
+      const pages = await extractPdfPages(file)
+      await processDocument(file.name, pages)
+    } catch (error) {
+      console.error(error)
+      addAssistantMessage('Não consegui ler esse PDF. Tenta outro arquivo?')
+    }
+  }
+
+  function handleDemoSelect() {
+    void processDocument(demoDocument.name, demoDocument.pages)
+  }
+
+  async function submitQuestion(questionText: string) {
+    const question = questionText.trim()
     if (!question || isAnswering) return
 
     setMessages((previous) => [
@@ -96,16 +129,16 @@ export default function App() {
 
       addAssistantMessage(
         answer,
-        foundInDocument ?
-        retrieved.map(({ chunk, score }) => ({
-          page: chunk.page,
-          excerpt:
-            chunk.text.length > 280
-              ? `${chunk.text.slice(0, 280)}...`
-              : chunk.text,
-          score,
-        }))
-        : undefined ,
+        foundInDocument
+          ? retrieved.map(({ chunk, score }) => ({
+              page: chunk.page,
+              excerpt:
+                chunk.text.length > 280
+                  ? `${chunk.text.slice(0, 280)}...`
+                  : chunk.text,
+              score,
+            }))
+          : undefined,
       )
     } catch (error) {
       console.error(error)
@@ -140,13 +173,16 @@ export default function App() {
                 : null
             }
             onFileSelect={handleFileSelect}
+            onDemoSelect={handleDemoSelect}
           />
           <ChatPanel
             messages={messages}
             input={input}
             isAnswering={isAnswering}
+            suggestions={document ? suggestedQuestions : []}
             onInputChange={setInput}
-            onSubmit={handleSubmit}
+            onSubmit={() => void submitQuestion(input)}
+            onSuggestionSelect={(question) => void submitQuestion(question)}
           />
         </div>
       </div>
