@@ -34,7 +34,9 @@ export default function ChatPanel({
                 <div className="mt-3 space-y-2 border-t border-zinc-700 pt-3">
                   {message.citations.map((citation, index) => (
                     <p key={index} className="text-xs text-zinc-400">
-                      Página {citation.page}: “{citation.excerpt}”
+                      Página {citation.page}: {citation.score !== undefined &&
+                            ` · relevância ${Math.round(citation.score * 100)}%`}
+                          : “{citation.excerpt}”
                     </p>
                   ))}
                 </div>

@@ -3,8 +3,10 @@ import ChatPanel from './components/ChatPanel'
 import UploadPanel from './components/UploadPanel'
 import { chunkPages } from './lib/chunk'
 import { extractPdfPages } from './lib/pdf'
-import type { ChatMessage, LoadedDocument } from './types'
+import type { ChatMessage, LoadedDocument. SourceCitation } from './types'
 import { embedTexts } from './lib/embeddings'
+import { askDocument } from './lib/chat'
+import { findRelevantChunks } from './lib/retrieval'
 
 
 const initialMessages: ChatMessage[] = [
@@ -21,11 +23,12 @@ export default function App() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
   const [input, setInput] = useState('')
+  const [isAnswering, setIsAnswering] = useState(false)
 
   function addAssistantMessage(content: string) {
     setMessages((previous) => [
       ...previous,
-      { id: crypto.randomUUID(), role: 'assistant', content },
+      { id: crypto.randomUUID(), role: 'assistant', content, citations },
     ])
   }
 
@@ -66,22 +69,51 @@ export default function App() {
     }
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     const question = input.trim()
-    if (!question) return
+    if (!question || isAnswering) return
 
     setMessages((previous) => [
       ...previous,
       { id: crypto.randomUUID(), role: 'user', content: question },
-      {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        content: document
-          ? `Seu documento já foi dividido em ${document.chunks.length} trecho(s). No próximo passo, ligo a busca por significado e a Gemini para responder de verdade, com as fontes.`
-          : 'Primeiro envie um PDF ao lado, para eu responder usando o conteúdo dele.',
-      },
     ])
     setInput('')
+
+    if (!document) {
+      addAssistantMessage(
+        'Primeiro envie um PDF ao lado, para eu responder usando o conteúdo dele.',
+      )
+      return
+    }
+
+    setIsAnswering(true)
+
+    try {
+      const [queryEmbedding] = await embedTexts([question], 'RETRIEVAL_QUERY')
+      const retrieved = findRelevantChunks(queryEmbedding, document.chunks)
+      const answer = await askDocument(question, retrieved)
+
+      addAssistantMessage(
+        answer,
+        retrieved.map(({ chunk, score }) => ({
+          page: chunk.page,
+          excerpt:
+            chunk.text.length > 280
+              ? `${chunk.text.slice(0, 280)}...`
+              : chunk.text,
+          score,
+        })),
+      )
+    } catch (error) {
+      console.error(error)
+      addAssistantMessage(
+        error instanceof Error
+          ? error.message
+          : 'Algo deu errado ao responder. Tenta de novo?',
+      )
+    } finally {
+      setIsAnswering(false)
+    }
   }
 
   return (
@@ -109,6 +141,7 @@ export default function App() {
           <ChatPanel
             messages={messages}
             input={input}
+            isAnswering={isAnswering}
             onInputChange={setInput}
             onSubmit={handleSubmit}
           />
