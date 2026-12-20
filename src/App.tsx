@@ -92,9 +92,11 @@ export default function App() {
       const [queryEmbedding] = await embedTexts([question], 'RETRIEVAL_QUERY')
       const retrieved = findRelevantChunks(queryEmbedding, document.chunks)
       const answer = await askDocument(question, retrieved)
+      const foundInDocument = !answer.startsWith('Não encontrei')
 
       addAssistantMessage(
         answer,
+        foundInDocument ?
         retrieved.map(({ chunk, score }) => ({
           page: chunk.page,
           excerpt:
@@ -102,7 +104,8 @@ export default function App() {
               ? `${chunk.text.slice(0, 280)}...`
               : chunk.text,
           score,
-        })),
+        }))
+        : undefined ,
       )
     } catch (error) {
       console.error(error)

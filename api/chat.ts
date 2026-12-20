@@ -54,7 +54,7 @@ export async function POST(request: Request) {
         systemInstruction: {
           parts: [
             {
-              text: 'Você responde perguntas sobre um documento usando somente os trechos fornecidos. Responda em português brasileiro, de forma direta. Cite a página no formato [página X] sempre que usar uma informação. Se a resposta não estiver nos trechos, diga que não encontrou essa informação no documento. Nunca invente nem use conhecimento externo.',
+              text: 'Você responde perguntas sobre um documento usando somente os trechos fornecidos. Responda em português brasileiro, de forma direta. Sempre que usar uma informação. Se a resposta não estiver nos trechos, diga que não encontrou essa informação no documento. Nunca invente nem use conhecimento externo.',
             },
           ],
         },

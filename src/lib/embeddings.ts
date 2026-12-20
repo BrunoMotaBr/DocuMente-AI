@@ -1,4 +1,4 @@
-export async function embedTexts(
+async function embedBatch(
   texts: string[],
   taskType: 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY',
 ): Promise<number[][]> {
@@ -18,4 +18,19 @@ export async function embedTexts(
   }
 
   return data.embeddings
+}
+
+export async function embedTexts(
+  texts: string[],
+  taskType: 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY',
+): Promise<number[][]> {
+  const batchSize = 50
+  const embeddings: number[][] = []
+
+  for (let start = 0; start < texts.length; start += batchSize) {
+    const batch = texts.slice(start, start + batchSize)
+    embeddings.push(...(await embedBatch(batch, taskType)))
+  }
+
+  return embeddings
 }
