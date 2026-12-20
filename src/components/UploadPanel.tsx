@@ -1,9 +1,11 @@
 interface UploadPanelProps {
   fileName: string | null
+  isProcessing: boolean
+  summary: string | null
   onFileSelect: (file: File) => void
 }
 
-export default function UploadPanel({ fileName, onFileSelect }: UploadPanelProps) {
+export default function UploadPanel({ fileName, isProcessing, summary, onFileSelect }: UploadPanelProps) {
   return (
     <section className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
       <div className="space-y-2">
@@ -14,10 +16,15 @@ export default function UploadPanel({ fileName, onFileSelect }: UploadPanelProps
       </div>
 
       <label className="block cursor-pointer rounded-xl border border-dashed border-zinc-700 p-6 text-center transition hover:border-emerald-400">
-        <span className="font-medium text-emerald-400">Selecionar PDF</span>
-        <span className="mt-1 block text-sm text-zinc-400">
-          {fileName ?? 'Nenhum documento carregado'}
+        <span className="font-medium text-emerald-400">
+        {   isProcessing ? 'Processando PDF...' : 'Selecionar PDF'}
         </span>
+        <span className="mt-1 block text-sm text-zinc-400">
+            {fileName ?? 'Nenhum documento carregado'}
+        </span>
+            {summary && (
+        <span className="mt-2 block text-xs text-zinc-500">{summary}</span>
+            )}
         <input
           type="file"
           accept="application/pdf,.pdf"

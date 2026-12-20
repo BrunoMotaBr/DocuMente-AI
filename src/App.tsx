@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import ChatPanel from './components/ChatPanel'
 import UploadPanel from './components/UploadPanel'
-import type { ChatMessage } from './types'
+import { chunkPages } from './lib/chunk'
+import { extractPdfPages } from './lib/pdf'
+import type { ChatMessage, LoadedDocument } from './types'
 
 const initialMessages: ChatMessage[] = [
   {
@@ -13,20 +15,45 @@ const initialMessages: ChatMessage[] = [
 ]
 
 export default function App() {
-  const [fileName, setFileName] = useState<string | null>(null)
+  const [document, setDocument] = useState<LoadedDocument | null>(null)
+  const [isProcessing, setIsProcessing] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
   const [input, setInput] = useState('')
 
-  function handleFileSelect(file: File) {
-    setFileName(file.name)
+  function addAssistantMessage(content: string) {
     setMessages((previous) => [
       ...previous,
-      {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        content: `Documento "${file.name}" selecionado. No próximo passo, vou extrair o texto dele para começar a responder suas perguntas.`,
-      },
+      { id: crypto.randomUUID(), role: 'assistant', content },
     ])
+  }
+
+  async function handleFileSelect(file: File) {
+    setIsProcessing(true)
+
+    try {
+      const pages = await extractPdfPages(file)
+      const chunks = chunkPages(pages)
+
+      if (chunks.length === 0) {
+        throw new Error(
+          'Não encontrei texto extraível nesse PDF. Se ele for escaneado como imagem, seria necessário OCR.',
+        )
+      }
+
+      setDocument({ name: file.name, pageCount: pages.length, chunks })
+      addAssistantMessage(
+        `Documento "${file.name}" processado: ${pages.length} página(s) e ${chunks.length} trecho(s) prontos para busca. Já pode perguntar.`,
+      )
+    } catch (error) {
+      console.error(error)
+      addAssistantMessage(
+        error instanceof Error
+          ? error.message
+          : 'Não consegui processar esse PDF. Tenta outro arquivo?',
+      )
+    } finally {
+      setIsProcessing(false)
+    }
   }
 
   function handleSubmit() {
@@ -39,8 +66,9 @@ export default function App() {
       {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content:
-          'Ainda não estou conectado ao documento. Assim que ligarmos a extração do PDF e a Gemini, respondo de verdade, com as fontes.',
+        content: document
+          ? `Seu documento já foi dividido em ${document.chunks.length} trecho(s). No próximo passo, ligo a busca por significado e a Gemini para responder de verdade, com as fontes.`
+          : 'Primeiro envie um PDF ao lado, para eu responder usando o conteúdo dele.',
       },
     ])
     setInput('')
@@ -58,7 +86,16 @@ export default function App() {
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-          <UploadPanel fileName={fileName} onFileSelect={handleFileSelect} />
+          <UploadPanel
+            fileName={document?.name ?? null}
+            isProcessing={isProcessing}
+            summary={
+              document
+                ? `${document.pageCount} página(s) · ${document.chunks.length} trecho(s)`
+                : null
+            }
+            onFileSelect={handleFileSelect}
+          />
           <ChatPanel
             messages={messages}
             input={input}
