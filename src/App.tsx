@@ -4,6 +4,8 @@ import UploadPanel from './components/UploadPanel'
 import { chunkPages } from './lib/chunk'
 import { extractPdfPages } from './lib/pdf'
 import type { ChatMessage, LoadedDocument } from './types'
+import { embedTexts } from './lib/embeddings'
+
 
 const initialMessages: ChatMessage[] = [
   {
@@ -32,17 +34,25 @@ export default function App() {
 
     try {
       const pages = await extractPdfPages(file)
-      const chunks = chunkPages(pages)
+      const rawChunks = chunkPages(pages)
 
-      if (chunks.length === 0) {
+      if (rawChunks.length === 0) {
         throw new Error(
           'Não encontrei texto extraível nesse PDF. Se ele for escaneado como imagem, seria necessário OCR.',
         )
       }
+      const embeddings = await embedTexts(
+        rawChunks.map((chunk) => chunk.text),
+        'RETRIEVAL_DOCUMENT',
+      )
+      const chunks = rawChunks.map((chunk, index) => ({
+        ...chunk,
+        embedding: embeddings[index],
+      }))
 
       setDocument({ name: file.name, pageCount: pages.length, chunks })
       addAssistantMessage(
-        `Documento "${file.name}" processado: ${pages.length} página(s) e ${chunks.length} trecho(s) prontos para busca. Já pode perguntar.`,
+          `Documento "${file.name}" processado e indexado: ${pages.length} página(s) e ${chunks.length} trecho(s) prontos para busca. Já pode perguntar.`,
       )
     } catch (error) {
       console.error(error)
