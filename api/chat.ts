@@ -5,7 +5,7 @@ interface ChatRequest {
 
 export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY
-  const model = process.env.GEMINI_CHAT_MODEL ?? 'gemini-2.5-flash'
+  const model = process.env.GEMINI_CHAT_MODEL ?? 'gemini-3.5-flash-lite'
 
   if (!apiKey) {
     return Response.json(
